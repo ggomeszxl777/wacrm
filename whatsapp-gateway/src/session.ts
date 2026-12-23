@@ -221,7 +221,8 @@ export class WhatsAppGateway {
     this.state.status = 'connecting'
 
     try {
-      await this.state.sock!.connect()
+      // Baileys conecta automaticamente ao criar o socket; chamar sock.connect()
+      // em v7 destrói o socket e impede a geração do QR Code.
       this.connecting = false
     } catch (error) {
       this.connecting = false
