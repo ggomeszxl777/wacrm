@@ -9,8 +9,17 @@ let browserClient: SupabaseClient | undefined
 export function createClient() {
   if (browserClient) return browserClient
 
+  // Use our own API proxy as the Supabase base URL to avoid CORS blocks
+  // when the app is served from a different origin (e.g. Netlify).
+  // The proxy forwards to the real Supabase and adds CORS headers.
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_PROXY_URL ??
+    (typeof window !== 'undefined'
+      ? `${window.location.origin}/api/supabase`
+      : '')
+
   browserClient = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    supabaseUrl,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
   )
 
