@@ -1,4 +1,3 @@
-import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
@@ -24,70 +23,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Capture auth-cookie presence BEFORE getUser() may mutate request cookies
-  // via setAll() (refresh rotation).
+  // Cookie-only auth check: no network calls (getUser) to avoid edge
+  // function timeouts on Netlify. Page-level auth handles real validation.
   const hasAuthCookie = request.cookies.getAll().some((c) =>
     c.name.startsWith('sb-') && c.name.includes('auth-token')
   )
 
-  let supabaseResponse = NextResponse.next({ request })
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
-          supabaseResponse = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
-
-  // Guard against edge function timeout: if getUser() doesn't resolve within
-  // 2s, pass through without redirecting (page-level auth handles it).
-  let user: { id: string } | null = null
-  try {
-    const result = await Promise.race([
-      supabase.auth.getUser(),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
-    ])
-    if (result && 'data' in result) {
-      user = result.data.user as { id: string } | null
-    }
-  } catch {
-    user = null
+  // Protected route without auth cookie → redirect to login
+  if (!hasAuthCookie && isProtected) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    return NextResponse.redirect(url)
   }
 
-  const withRefreshedCookies = <T extends NextResponse>(response: T): T => {
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      response.cookies.set(cookie)
-    })
-    return response
-  }
-
-  // On timeout (user === null but we couldn't confirm), pass through to avoid
-  // redirect loops and edge timeouts. Only redirect when we positively know.
-  if (user === null && (isProtected || isProtectedApi)) {
-    // We can't distinguish timeout from logged-out here; to avoid loops,
-    // only redirect if there is no auth cookie at all.
-    if (!hasAuthCookie) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/login'
-      return withRefreshedCookies(NextResponse.redirect(url))
-    }
-    // Has cookie but getUser failed/timed out: pass through, let page handle.
-    return supabaseResponse
-  }
-
-  if (user && isAuthPage) {
+  // Auth page with auth cookie → redirect to dashboard
+  if (hasAuthCookie && isAuthPage) {
     const url = request.nextUrl.clone()
     const inviteToken = request.nextUrl.searchParams.get('invite')
     if (inviteToken && (pathname === '/login' || pathname === '/signup')) {
@@ -97,16 +47,15 @@ export async function middleware(request: NextRequest) {
       url.pathname = '/dashboard'
       url.search = ''
     }
-    return withRefreshedCookies(NextResponse.redirect(url))
+    return NextResponse.redirect(url)
   }
 
-  if (!user && isProtectedApi) {
-    return withRefreshedCookies(
-      NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    )
+  // Protected API without auth cookie → 401
+  if (!hasAuthCookie && isProtectedApi) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  return supabaseResponse
+  return NextResponse.next()
 }
 
 export const config = {
