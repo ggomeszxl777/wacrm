@@ -171,9 +171,11 @@ export class WhatsAppGateway {
           this.state.qrDataUrl = null
           log('warn', 'Connection replaced by another client. Not reconnecting.')
         } else if (statusCode === DisconnectReason.restartRequired) {
-          // 515 após pareamento — reconectar imediatamente (backoff já ressetado).
+          // 515 após pareamento — reconectar imediatamente (backoff já resetado).
           log('info', 'Restart required after pairing. Reconnecting immediately.')
           this.state.status = 'connecting'
+          this.state.sock = null
+          this.ev = null
           this.reconnectAttempts = 0
           this.scheduleReconnect()
         } else if (
@@ -186,6 +188,8 @@ export class WhatsAppGateway {
           // Qualquer outro código (500, 503, 408, etc.) — reconectar com backoff exponencial.
           log('info', `Connection closed (${statusCode}). Scheduling reconnect with backoff.`)
           this.state.status = 'connecting'
+          this.state.sock = null
+          this.ev = null
           this.scheduleReconnect()
         }
       }
