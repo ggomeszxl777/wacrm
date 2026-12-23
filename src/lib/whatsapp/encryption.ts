@@ -1,3 +1,4 @@
+import 'server-only';
 import crypto from 'crypto'
 
 const GCM_IV_LENGTH = 12
