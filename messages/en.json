@@ -331,7 +331,23 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
-      "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again."
+      "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again.",
+      "whatsapp": {
+        "connected": "Connected {phone}",
+        "qrReady": "QR code ready",
+        "connecting": "Connecting…",
+        "disconnected": "Disconnected",
+        "connectButton": "Connect",
+        "loggedOut": "Logged out",
+        "actionFailed": "Action failed",
+        "showQrCode": "Show QR code",
+        "qrCodeTitle": "Scan QR code",
+        "qrCodeDescription": "Scan with WhatsApp to connect",
+        "qrCodeAlt": "WhatsApp QR code",
+        "qrNotAvailable": "QR code not available yet",
+        "qrScanInstructions": "Open WhatsApp → Linked Devices → Link a device",
+        "qrIsSingleUse": "QR code is single-use"
+      }
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",

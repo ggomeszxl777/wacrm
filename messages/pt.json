@@ -330,8 +330,24 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta.",
-      "openConversationFailed": "Não foi possível abrir a conversa. Atualize a caixa de entrada e tente novamente."
+      "whatsappNotConnected": "WhatsApp® não está conectado. Vá em Configurações para conectar sua conta.",
+      "openConversationFailed": "Não foi possível abrir a conversa. Atualize a caixa de entrada e tente novamente.",
+      "whatsapp": {
+        "connected": "Conectado {phone}",
+        "qrReady": "QR code pronto",
+        "connecting": "Conectando…",
+        "disconnected": "Desconectado",
+        "connectButton": "Conectar",
+        "loggedOut": "Desconectado (logout)",
+        "actionFailed": "Falha na ação",
+        "showQrCode": "Mostrar QR code",
+        "qrCodeTitle": "Escanear QR code",
+        "qrCodeDescription": "Escaneie com o WhatsApp para conectar",
+        "qrCodeAlt": "QR code do WhatsApp",
+        "qrNotAvailable": "QR code ainda não disponível",
+        "qrScanInstructions": "Abra o WhatsApp → Aparelhos conectados → Conectar um aparelho",
+        "qrIsSingleUse": "O QR code é de uso único"
+      }
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
