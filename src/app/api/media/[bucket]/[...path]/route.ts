@@ -6,9 +6,9 @@ import { getT } from '@/lib/i18n/translate'
 import { parseMediaObject } from '@/lib/storage/media-ref'
 import {
   accountOwnsMedia,
-  adminMediaAccessDeps,
   UI_MEDIA_URL_TTL_SECONDS,
 } from '@/lib/storage/media-access'
+import { adminMediaAccessDeps } from '@/lib/storage/media-access-server'
 
 const t = getT('Api')
 

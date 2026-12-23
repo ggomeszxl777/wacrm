@@ -1,4 +1,3 @@
-import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { getT } from "@/lib/i18n/translate";
 import { parseMediaUrl, type MediaBucket, type MediaOwner } from "./media-ref";
 
@@ -22,6 +21,7 @@ export class MediaAccessError extends Error {
 
 export const adminMediaAccessDeps: MediaAccessDeps = {
   async accountIdForUser(userId) {
+    const { supabaseAdmin } = await import("@/lib/flows/admin-client");
     const { data, error } = await supabaseAdmin()
       .from("profiles")
       .select("account_id")
@@ -31,6 +31,7 @@ export const adminMediaAccessDeps: MediaAccessDeps = {
     return data.account_id as string;
   },
   async signObject(bucket, path, ttlSeconds) {
+    const { supabaseAdmin } = await import("@/lib/flows/admin-client");
     const { data, error } = await supabaseAdmin()
       .storage.from(bucket)
       .createSignedUrl(path, ttlSeconds);
@@ -61,20 +62,24 @@ export function __resetSignedMediaCache(): void {
 export async function resolveMetaMediaLink(
   link: string,
   accountId: string,
-  deps: MediaAccessDeps = adminMediaAccessDeps,
+  deps?: MediaAccessDeps,
 ): Promise<string> {
+  const resolvedDeps = deps ?? (await (async () => {
+    const mod = await import('./media-access-server')
+    return mod.adminMediaAccessDeps
+  })())
   const ref = parseMediaUrl(link);
   if (!ref) return link;
-  if (!(await accountOwnsMedia(ref.owner, accountId, deps))) {
+  if (!(await accountOwnsMedia(ref.owner, accountId, resolvedDeps))) {
     throw new MediaAccessError(t("media.foreignObject"));
   }
   const key = `${ref.bucket}/${ref.path}`;
-  const now = deps.now();
+  const now = resolvedDeps.now();
   const cached = signedForMeta.get(key);
   if (cached && cached.expiresAt - now > (META_MEDIA_URL_TTL_SECONDS * 1000) / 2) {
     return cached.url;
   }
-  const signed = await deps.signObject(ref.bucket, ref.path, META_MEDIA_URL_TTL_SECONDS);
+  const signed = await resolvedDeps.signObject(ref.bucket, ref.path, META_MEDIA_URL_TTL_SECONDS);
   if (!signed) throw new MediaAccessError(t("media.signFailed"));
   signedForMeta.delete(key);
   signedForMeta.set(key, { url: signed, expiresAt: now + META_MEDIA_URL_TTL_SECONDS * 1000 });

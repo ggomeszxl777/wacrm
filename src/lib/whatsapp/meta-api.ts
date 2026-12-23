@@ -12,7 +12,11 @@
 import { isBusinessScopedUserId } from './wa-identity'
 import { metaApiBase } from './meta-version'
 import { getT } from '@/lib/i18n/translate'
-import { resolveMetaMediaLink } from '@/lib/storage/media-access'
+// resolveMetaMediaLink is loaded dynamically to keep server-only modules out of the client bundle.
+async function resolveMetaMediaLinkSafe(link: string, accountId: string): Promise<string> {
+  const { resolveMetaMediaLink } = await import('@/lib/storage/media-access')
+  return resolveMetaMediaLink(link, accountId)
+}
 import { isMediaHeaderKind } from './media-header-types'
 import { isMetaMediaId, parseMetaMediaUrl } from './meta-media-url'
 
@@ -536,7 +540,7 @@ export async function sendMediaMessage(
   if (!link) throw new Error('sendMediaMessage requires a link.')
 
   // Meta 400s on audio captions/filenames; only documents take a filename.
-  const media: Record<string, unknown> = { link: await resolveMetaMediaLink(link, accountId) }
+  const media: Record<string, unknown> = { link: await resolveMetaMediaLinkSafe(link, accountId) }
   if (caption && kind !== 'audio') media.caption = caption
   if (kind === 'document' && filename) media.filename = filename
 
@@ -565,7 +569,7 @@ async function resolveTemplateHeaderLink(
   if (!link || messageParams?.headerMediaId || !isMediaHeaderKind(template.header_type)) {
     return messageParams?.headerMediaUrl
   }
-  return resolveMetaMediaLink(link, accountId)
+  return resolveMetaMediaLinkSafe(link, accountId)
 }
 
 export interface SendTemplateMessageArgs {
@@ -967,17 +971,8 @@ export async function sendTypingIndicator(
  *   https://developers.facebook.com/docs/whatsapp/cloud-api/messages/interactive-reply-buttons-messages
  *   https://developers.facebook.com/docs/whatsapp/cloud-api/messages/interactive-list-messages
  */
-export const INTERACTIVE_LIMITS = {
-  maxButtons: 3,
-  buttonTitleMaxLength: 20,
-  maxListSections: 10,
-  maxListRowsTotal: 10,
-  listRowTitleMaxLength: 24,
-  listRowDescriptionMaxLength: 72,
-  bodyMaxLength: 1024,
-  footerMaxLength: 60,
-  headerTextMaxLength: 60,
-} as const
+import { INTERACTIVE_LIMITS } from './interactive-limits'
+export { INTERACTIVE_LIMITS }
 
 export interface InteractiveButton {
   /** Stable id sent back in the webhook when tapped (≤ 256 chars). */
