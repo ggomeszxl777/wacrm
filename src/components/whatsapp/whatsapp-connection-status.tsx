@@ -109,27 +109,28 @@ export function WhatsAppConnectionStatus({
   );
 
   const isConnected = status?.status === 'connected';
+  const displayStatus = status?.status ?? 'disconnected';
   const needsQr = status?.status === 'qr_ready' || status?.status === 'disconnected';
 
   if (compact) {
     if (loading || !status) return null;
 
     const statusLabel =
-      status.status === 'connected'
+      displayStatus === 'connected'
         ? t('connected', { phone: status.phoneNumber ?? '' })
-        : status.status === 'qr_ready'
+        : displayStatus === 'qr_ready'
           ? t('qrReady')
-          : status.status === 'connecting'
+          : displayStatus === 'connecting'
             ? t('connecting')
             : t('disconnected');
 
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        {status.status === 'connected' ? (
+        {displayStatus === 'connected' ? (
           <CheckCircle2 className="size-3.5 text-emerald-400" />
-        ) : status.status === 'qr_ready' ? (
+        ) : displayStatus === 'qr_ready' ? (
           <Phone className="size-3.5 text-amber-400" />
-        ) : status.status === 'connecting' ? (
+        ) : displayStatus === 'connecting' ? (
           <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
         ) : (
           <WifiOff className="size-3.5 text-muted-foreground" />
@@ -140,34 +141,34 @@ export function WhatsAppConnectionStatus({
   }
 
   // Not connected — show status banner + connect button
-  if (!isConnected && status) {
+  if (!isConnected) {
     return (
       <div className="space-y-3">
         <div
           className={cn(
             'flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium',
-            status.status === 'connecting'
+            displayStatus === 'connecting'
               ? 'border-amber-500/20 bg-amber-500/10 text-amber-400'
-              : status.status === 'qr_ready'
+              : displayStatus === 'qr_ready'
                 ? 'border-amber-500/20 bg-amber-500/10 text-amber-400'
-                : status.status === 'logged_out'
+                : displayStatus === 'logged_out'
                   ? 'border-red-500/20 bg-red-500/10 text-red-400'
                   : 'border-red-500/20 bg-red-500/10 text-red-400',
           )}
         >
-          {status.status === 'connecting' ? (
+          {displayStatus === 'connecting' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-          ) : status.status === 'qr_ready' ? (
+          ) : displayStatus === 'qr_ready' ? (
             <Phone className="h-3.5 w-3.5 shrink-0" />
           ) : (
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
           )}
           <span>
-            {status.status === 'connecting'
+            {displayStatus === 'connecting'
               ? t('connecting')
-              : status.status === 'qr_ready'
+              : displayStatus === 'qr_ready'
                 ? t('qrReady')
-                : status.status === 'logged_out'
+                : displayStatus === 'logged_out'
                   ? t('loggedOut')
                   : t('disconnected')}
           </span>
@@ -181,9 +182,9 @@ export function WhatsAppConnectionStatus({
               {t('connectButton')}
             </Button>
           )}
-          {status.lastDisconnectReason && (
+          {status?.lastDisconnectReason && (
             <span className="ml-1 text-[10px] opacity-80">
-              — {status.lastDisconnectReason}
+              — {status?.lastDisconnectReason}
             </span>
           )}
         </div>
@@ -208,9 +209,9 @@ export function WhatsAppConnectionStatus({
               <DialogDescription>{t('qrCodeDescription')}</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center justify-center gap-3 p-4">
-              {status.qrDataUrl ? (
+              {status?.qrDataUrl ? (
                 <img
-                  src={status.qrDataUrl}
+                  src={status?.qrDataUrl ?? ''}
                   alt={t('qrCodeAlt')}
                   className="max-w-xs h-auto rounded-lg border border-border bg-white"
                 />
