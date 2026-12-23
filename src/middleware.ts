@@ -37,12 +37,7 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await Promise.race([
-    supabase.auth.getUser(),
-    new Promise<{ data: { user: null } }>((resolve) =>
-      setTimeout(() => resolve({ data: { user: null } }), 3000)
-    ),
-  ])
+  const { data: { user } } = await supabase.auth.getUser()
 
   // getUser() transparently refreshes an expired access token, which
   // ROTATES the refresh token and writes the new cookies onto
