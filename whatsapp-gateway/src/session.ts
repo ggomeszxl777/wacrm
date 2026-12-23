@@ -158,15 +158,18 @@ export class WhatsAppGateway {
         this.state.lastDisconnectReason = lastDisconnect?.error?.message ?? ''
 
         if (statusCode === DisconnectReason.loggedOut) {
-          // Sessão revogada pelo WhatsApp — não reconectar automaticamente.
-          // Exige novo emparelhamento via QR Code.
+          // Sessão revogada pelo WhatsApp — exigir novo pareamento via QR Code.
           this.state.status = 'logged_out'
           this.state.qrDataUrl = null
           this.state.phoneNumber = null
+          this.state.sock = null
+          this.ev = null
           await this.clearPersistedCredentials()
           log('warn', 'Logged out by WhatsApp. Credentials cleared. Re-scan required.')
+          // Gerar novo QR Code automaticamente
+          this.reconnectAttempts = 0
+          this.scheduleReconnect()
         } else if (statusCode === DisconnectReason.connectionReplaced) {
-          // Outro cliente assumiu a sessão — não reconectar.
           this.state.status = 'disconnected'
           this.state.qrDataUrl = null
           log('warn', 'Connection replaced by another client. Not reconnecting.')
@@ -598,7 +601,14 @@ export class WhatsAppGateway {
 
   private scheduleReconnect(): void {
     this.stopReconnectTimer()
-    // Backoff exponencial com jitter: 2s, 4s, 8s... cap 60s + até 50% jitter.
+    // Circuit breaker: stop after 5 failed attempts to avoid infinite loops.
+    if (this.reconnectAttempts >= 5) {
+      this.state.status = 'disconnected'
+      this.state.lastDisconnectReason = this.state.lastDisconnectReason || 'Max reconnect attempts reached'
+      log('warn', 'Max reconnect attempts reached. Stopping auto-reconnect.')
+      return
+    }
+    // Backoff exponencial com jitter: 2s, 4s, 8s... cap 60s + atÃ© 50% jitter.
     const exp = nextReconnectDelay(this.reconnectAttempts)
     const jitter = Math.floor(Math.random() * 2000 * 0.5)
     const delay = exp + jitter
@@ -606,7 +616,7 @@ export class WhatsAppGateway {
     log('info', `Scheduling reconnect in ${delay}ms (attempt ${this.reconnectAttempts})`)
     this.state.reconnectTimer = setTimeout(async () => {
       this.state.reconnectTimer = null
-      if (this.state.status === 'logged_out') return // não reconectar se logged out
+      if (this.state.status === 'logged_out') return // nÃ£o reconectar se logged out
       try {
         await this.connect()
         this.reconnectAttempts = 0 // reset on success
