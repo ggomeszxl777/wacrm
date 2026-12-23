@@ -20,10 +20,15 @@ export async function middleware(request: NextRequest) {
   const isAuthPage = pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password'
   const isProtectedApi = pathname.startsWith('/api/whatsapp/') && !pathname.includes('/webhook')
 
-  // Only run Supabase auth on routes that actually need it.
   if (!isProtected && !isAuthPage && !isProtectedApi) {
     return NextResponse.next()
   }
+
+  // Capture auth-cookie presence BEFORE getUser() may mutate request cookies
+  // via setAll() (refresh rotation).
+  const hasAuthCookie = request.cookies.getAll().some((c) =>
+    c.name.startsWith('sb-') && c.name.includes('auth-token')
+  )
 
   let supabaseResponse = NextResponse.next({ request })
 
@@ -46,7 +51,20 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // Guard against edge function timeout: if getUser() doesn't resolve within
+  // 2s, pass through without redirecting (page-level auth handles it).
+  let user: { id: string } | null = null
+  try {
+    const result = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+    ])
+    if (result && 'data' in result) {
+      user = result.data.user as { id: string } | null
+    }
+  } catch {
+    user = null
+  }
 
   const withRefreshedCookies = <T extends NextResponse>(response: T): T => {
     supabaseResponse.cookies.getAll().forEach((cookie) => {
@@ -55,25 +73,30 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  // On timeout (user === null but we couldn't confirm), pass through to avoid
+  // redirect loops and edge timeouts. Only redirect when we positively know.
+  if (user === null && (isProtected || isProtectedApi)) {
+    // We can't distinguish timeout from logged-out here; to avoid loops,
+    // only redirect if there is no auth cookie at all.
+    if (!hasAuthCookie) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      return withRefreshedCookies(NextResponse.redirect(url))
+    }
+    // Has cookie but getUser failed/timed out: pass through, let page handle.
+    return supabaseResponse
+  }
+
   if (user && isAuthPage) {
     const url = request.nextUrl.clone()
     const inviteToken = request.nextUrl.searchParams.get('invite')
-    if (
-      inviteToken &&
-      (pathname === '/login' || pathname === '/signup')
-    ) {
+    if (inviteToken && (pathname === '/login' || pathname === '/signup')) {
       url.pathname = `/join/${encodeURIComponent(inviteToken)}`
       url.search = ''
     } else {
       url.pathname = '/dashboard'
       url.search = ''
     }
-    return withRefreshedCookies(NextResponse.redirect(url))
-  }
-
-  if (!user && isProtected) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
