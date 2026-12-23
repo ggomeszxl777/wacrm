@@ -1,3 +1,4 @@
+import 'server-only';
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 
