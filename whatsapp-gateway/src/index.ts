@@ -3,7 +3,7 @@ import { gateway } from './session.js'
 import { createRequestHandler } from './handlers.js'
 import { log } from './logger.js'
 
-const PORT = Number(process.env.GATEWAY_PORT ?? 8080)
+const PORT = Number(process.env.PORT ?? process.env.GATEWAY_PORT ?? 8080)
 const AUTH_TOKEN = process.env.GATEWAY_AUTH_TOKEN
 
 if (!AUTH_TOKEN) {
@@ -22,7 +22,7 @@ const server = createServer((req, res) => {
   })
 })
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   log('info', `WhatsApp gateway HTTP server listening on port ${PORT}`)
   // Inicializa o socket e tenta conectar (usará credenciais salvas se existirem)
   void gateway.initialize().then(async () => {
