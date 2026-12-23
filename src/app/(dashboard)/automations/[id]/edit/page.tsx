@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
-import {
-  AutomationBuilder,
-  fromServerSteps,
-  type BuilderInitial,
-  type ServerStepNode,
-} from "@/components/automations/automation-builder"
+import dynamic from "next/dynamic"
+
+const AutomationBuilder = dynamic(
+  () => import("@/components/automations/automation-builder").then((m) => m.AutomationBuilder),
+  { ssr: false, loading: () => <Loader2 className="size-6 animate-spin" /> },
+)
+import { fromServerSteps } from "@/components/automations/automation-builder"
+import type { BuilderInitial, ServerStepNode } from "@/components/automations/automation-builder"
 import type { AutomationTriggerType } from "@/types"
 
 export default function EditAutomationPage({

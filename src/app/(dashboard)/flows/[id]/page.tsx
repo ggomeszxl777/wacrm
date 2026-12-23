@@ -7,7 +7,12 @@ import { toast } from "sonner";
 
 import { useTranslations } from "next-intl";
 
-import { FlowEditorShell } from "@/components/flows/flow-editor-shell";
+import dynamic from "next/dynamic"
+
+const FlowEditorShell = dynamic(
+  () => import("@/components/flows/flow-editor-shell").then((m) => m.FlowEditorShell),
+  { ssr: false, loading: () => <Loader2 className="size-6 animate-spin" /> },
+)
 import type { FlowRow, FlowNodeRow } from "@/lib/flows/types";
 
 /**

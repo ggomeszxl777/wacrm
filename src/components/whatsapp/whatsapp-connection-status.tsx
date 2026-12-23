@@ -70,8 +70,17 @@ export function WhatsAppConnectionStatus({
 
   useEffect(() => {
     fetchStatus();
-    const id = setInterval(fetchStatus, 5000);
-    return () => clearInterval(id);
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchStatus();
+    }, 20000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') fetchStatus();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [fetchStatus]);
 
   const handleAction = useCallback(

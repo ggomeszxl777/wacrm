@@ -3,11 +3,13 @@
 import { Suspense, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 
-import {
-  AutomationBuilder,
-  type BuilderInitial,
-  type BuilderStep,
-} from "@/components/automations/automation-builder"
+import dynamic from "next/dynamic"
+import type { BuilderInitial, BuilderStep } from "@/components/automations/automation-builder"
+
+const AutomationBuilder = dynamic(
+  () => import("@/components/automations/automation-builder").then((m) => m.AutomationBuilder),
+  { ssr: false },
+)
 import { AUTOMATION_TEMPLATES, type TemplateSlug } from "@/lib/automations/templates"
 import { browserTimeZone, withConditionTimezone } from "@/lib/automations/time-of-day"
 import type { AutomationStepType, AutomationTriggerType } from "@/types"
